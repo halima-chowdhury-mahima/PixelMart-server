@@ -12,6 +12,9 @@ import paymentRoutes from "./modules/payments/payment.routes";
 import { stripeWebhook } from "./modules/payments/payment.controller";
 import profileRoutes from "./modules/profile/profile.routes";
 import recommendationRoutes from "./modules/recommendations/recommendation.routes";
+import contactRoutes from "./modules/contact/contact.routes";
+import adminRoutes from "./modules/admin/admin.routes";
+import supportRoutes from "./modules/support/support.routes";
 
 const app = express();
 
@@ -85,5 +88,8 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/recommendations", recommendationRoutes);
+app.use("/api/contact", contactRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/contact", supportRoutes);
 
 export default app;

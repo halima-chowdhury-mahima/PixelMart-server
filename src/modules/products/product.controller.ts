@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import Product from "./product.model";
 
-export const getProducts = async (req: Request, res: Response) => {
+export const getProducts = async (req: Request, res: Response): Promise<void> => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
@@ -13,29 +13,92 @@ export const getProducts = async (req: Request, res: Response) => {
       status: "approved",
     };
 
-    if (req.query.category) {
-      filter.category = String(req.query.category);
+    const category =
+      typeof req.query.category === "string"
+        ? req.query.category.trim()
+        : "";
+
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
+
+    if (category && category !== "All") {
+      filter.category = category;
     }
 
-    if (req.query.search) {
-      filter.$text = { $search: String(req.query.search) };
+    if (search) {
+      filter.$text = { $search: search };
     }
 
-    const minPrice = Number(req.query.minPrice);
-    const maxPrice = Number(req.query.maxPrice);
+    const minPrice =
+      req.query.minPrice !== undefined
+        ? Number(req.query.minPrice)
+        : undefined;
 
-    if (req.query.minPrice || req.query.maxPrice) {
+    const maxPrice =
+      req.query.maxPrice !== undefined
+        ? Number(req.query.maxPrice)
+        : undefined;
+
+    if (
+      (minPrice !== undefined &&
+        (!Number.isFinite(minPrice) || minPrice < 0)) ||
+      (maxPrice !== undefined &&
+        (!Number.isFinite(maxPrice) || maxPrice < 0))
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide valid price values.",
+      });
+      return;
+    }
+
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Minimum price cannot exceed maximum price.",
+      });
+      return;
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
       const priceFilter: Record<string, number> = {};
 
-      if (req.query.minPrice && Number.isFinite(minPrice)) {
-        priceFilter.$gte = Math.max(0, minPrice);
+      if (minPrice !== undefined) {
+        priceFilter.$gte = minPrice;
       }
 
-      if (req.query.maxPrice && Number.isFinite(maxPrice)) {
-        priceFilter.$lte = Math.max(0, maxPrice);
+      if (maxPrice !== undefined) {
+        priceFilter.$lte = maxPrice;
       }
 
       filter.price = priceFilter;
+    }
+
+    const minRating =
+      req.query.minRating !== undefined
+        ? Number(req.query.minRating)
+        : 0;
+
+    if (
+      !Number.isFinite(minRating) ||
+      minRating < 0 ||
+      minRating > 5
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Minimum rating must be between 0 and 5.",
+      });
+      return;
+    }
+
+    if (minRating > 0) {
+      filter.averageRating = { $gte: minRating };
     }
 
     const sortOptions: Record<string, Record<string, 1 | -1>> = {
@@ -44,36 +107,45 @@ export const getProducts = async (req: Request, res: Response) => {
       lowPrice: { price: 1 },
       highPrice: { price: -1 },
       newest: { createdAt: -1 },
-      rating: { averageRating: -1 },
+      rating: { averageRating: -1, reviewCount: -1 },
     };
 
     const sortKey = String(req.query.sort || "newest");
     const sort = sortOptions[sortKey] || sortOptions.newest;
 
-    const [products, total] = await Promise.all([
+    const [products, total, categories] = await Promise.all([
       Product.find(filter)
         .select("-fileUrl")
         .sort(sort)
         .skip(skip)
         .limit(limit)
         .lean(),
+
       Product.countDocuments(filter),
+
+      Product.distinct("category", { status: "approved" }),
     ]);
+
+    const totalPages = Math.ceil(total / limit);
 
     res.status(200).json({
       success: true,
       data: products,
+      categories: categories
+        .filter((item): item is string => typeof item === "string")
+        .sort((a, b) => a.localeCompare(b)),
       pagination: {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
-        hasNextPage: page * limit < total,
+        totalPages,
+        hasNextPage: page < totalPages,
         hasPreviousPage: page > 1,
       },
     });
   } catch (error) {
     console.error("Get products error:", error);
+
     res.status(500).json({
       success: false,
       message: "Failed to retrieve products.",

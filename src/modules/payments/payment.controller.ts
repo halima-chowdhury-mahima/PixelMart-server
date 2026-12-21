@@ -94,7 +94,7 @@ export const createCheckoutSession = async (
           buyerId: req.user!.id,
         },
       },
-      success_url: `${clientUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${clientUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&orderId=${order._id}`,
       cancel_url: `${clientUrl}/payment/cancelled?orderId=${order._id}`,
     });
 
