@@ -11,6 +11,7 @@ import orderRoutes from "./modules/orders/order.routes";
 import paymentRoutes from "./modules/payments/payment.routes";
 import { stripeWebhook } from "./modules/payments/payment.controller";
 import profileRoutes from "./modules/profile/profile.routes";
+import recommendationRoutes from "./modules/recommendations/recommendation.routes";
 
 const app = express();
 
@@ -83,5 +84,6 @@ app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/recommendations", recommendationRoutes);
 
 export default app;
