@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 
@@ -18,15 +17,37 @@ import supportRoutes from "./modules/support/support.routes";
 
 const app = express();
 
+// Allowed frontend origins
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "https://pixel-mart-client-gj3c.vercel.app",
+  "http://localhost:3000",
+]
+  .filter(Boolean)
+  .flatMap((origin) => origin!.split(","))
+  .map((origin) => origin.trim().replace(/\/+$/, ""));
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: (origin, callback) => {
+      // Allow requests without an Origin header (e.g. server-to-server).
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      const normalizedOrigin = origin.replace(/\/+$/, "");
+
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`CORS blocked origin: ${origin}`));
+    },
     credentials: true,
   })
 );
 
-// IMPORTANT: Webhook must receive the raw request body.
-// Keep this BEFORE express.json().
+// Stripe webhook must receive the raw request body.
 app.post(
   "/api/payments/webhook",
   express.raw({ type: "application/json" }),
