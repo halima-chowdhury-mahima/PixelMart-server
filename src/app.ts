@@ -17,6 +17,9 @@ import supportRoutes from "./modules/support/support.routes";
 import userRoutes from "./modules/users/user.routes";
 import adminOrderRoutes from "./modules/orders/adminOrder.routes";
 import adminPaymentRoutes from "./modules/payments/adminPayment.routes";
+import reviewRoutes from "./modules/reviews/review.routes";
+import adminReviewRoutes from "./modules/reviews/adminReview.routes";
+
 
 const app = express();
 
@@ -118,6 +121,9 @@ app.use("/api/contact", supportRoutes);
 app.use("/api/admin/users", userRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
+app.use("/api/reviews", reviewRoutes);
+app.use("/api/admin/reviews", adminReviewRoutes);
+
 
 
 export default app;
