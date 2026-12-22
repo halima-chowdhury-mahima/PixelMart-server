@@ -14,6 +14,7 @@ import recommendationRoutes from "./modules/recommendations/recommendation.route
 import contactRoutes from "./modules/contact/contact.routes";
 import adminRoutes from "./modules/admin/admin.routes";
 import supportRoutes from "./modules/support/support.routes";
+import userRoutes from "./modules/users/user.routes";
 
 const app = express();
 
@@ -112,5 +113,6 @@ app.use("/api/recommendations", recommendationRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/contact", supportRoutes);
+app.use("/api/admin/users", userRoutes);
 
 export default app;
