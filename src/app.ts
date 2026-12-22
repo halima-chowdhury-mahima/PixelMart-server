@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 
@@ -20,13 +21,13 @@ import adminPaymentRoutes from "./modules/payments/adminPayment.routes";
 import reviewRoutes from "./modules/reviews/review.routes";
 import adminReviewRoutes from "./modules/reviews/adminReview.routes";
 
-
 const app = express();
 
 // Allowed frontend origins
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "https://pixel-mart-client-gj3c.vercel.app",
+  "https://pixel-mart-client-gj3c-f05d2wlw4-halimachowdhurymahina-8407.vercel.app",
   "http://localhost:3000",
 ]
   .filter(Boolean)
@@ -36,7 +37,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests without an Origin header (e.g. server-to-server).
       if (!origin) {
         return callback(null, true);
       }
@@ -47,6 +47,7 @@ app.use(
         return callback(null, true);
       }
 
+      console.error(`CORS blocked origin: ${origin}`);
       return callback(new Error(`CORS blocked origin: ${origin}`));
     },
     credentials: true,
@@ -123,7 +124,5 @@ app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
-
-
 
 export default app;
