@@ -28,7 +28,6 @@ const app = express();
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "https://pixel-mart-client-gj3c.vercel.app",
-  "https://pixel-mart-client-gj3c-f05d2wlw4-halimachowdhurymahina-8407.vercel.app",
   "http://localhost:3000",
 ]
   .filter(Boolean)
@@ -44,13 +43,26 @@ app.use(
 
       const normalizedOrigin = origin.replace(/\/+$/, "");
 
+      // Exact allowed origins
       if (allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
 
+      // Allow only PixelMart frontend Vercel preview deployments
+      const isPixelMartPreview =
+        /^https:\/\/pixel-mart-client-gj3c-[a-z0-9-]+\.vercel\.app$/i.test(
+          normalizedOrigin
+        );
+
+      if (isPixelMartPreview) {
+        return callback(null, true);
+      }
+
       console.error(`CORS blocked origin: ${origin}`);
+
       return callback(new Error(`CORS blocked origin: ${origin}`));
     },
+
     credentials: true,
   })
 );
