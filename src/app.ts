@@ -2,6 +2,7 @@
 import express from "express";
 import cors from "cors";
 
+
 import { authenticate } from "./middlewares/auth.middleware";
 import { authorize } from "./middlewares/role.middleware";
 
