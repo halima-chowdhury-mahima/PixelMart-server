@@ -8,7 +8,9 @@ export const getAIRecommendations = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { preferences } = req.body as { preferences?: string };
+    const { preferences } = req.body as {
+      preferences?: string;
+    };
 
     if (
       typeof preferences !== "string" ||
@@ -17,7 +19,8 @@ export const getAIRecommendations = async (
     ) {
       res.status(400).json({
         success: false,
-        message: "Please provide your product preferences (maximum 500 characters).",
+        message:
+          "Please provide your product preferences (maximum 500 characters).",
       });
       return;
     }
@@ -32,10 +35,12 @@ export const getAIRecommendations = async (
       return;
     }
 
-    // Fetch only approved products.
-    const products = await Product.find({ status: "Approved" })
+    // Fetch only approved products using the correct schema fields.
+    const products = await Product.find({
+      status: "approved",
+    })
       .select(
-        "_id name slug description category price images totalSales averageRating totalReviews tags"
+        "_id title slug shortDescription description category price thumbnail tags totalSales averageRating reviewCount isFeatured"
       )
       .sort({ totalSales: -1 })
       .limit(50)
@@ -50,19 +55,16 @@ export const getAIRecommendations = async (
       return;
     }
 
-    const openai = new OpenAI({
-      apiKey,
-    });
+    const openai = new OpenAI({ apiKey });
 
-    // Send only public product information to AI.
     const productCatalog = products.map((product) => ({
       id: product._id.toString(),
-      name: product.name,
-      description: product.description,
+      title: product.title,
+      description: product.shortDescription || product.description,
       category: product.category,
       price: product.price,
       rating: product.averageRating,
-      totalReviews: product.totalReviews,
+      reviewCount: product.reviewCount,
       tags: product.tags,
       totalSales: product.totalSales,
     }));
@@ -78,16 +80,16 @@ export const getAIRecommendations = async (
           content: `
 You are PixelMart's AI product recommendation assistant.
 
-Your task is to recommend digital products based on buyer preferences.
+Recommend digital products based on buyer preferences.
 
 Rules:
 1. Recommend ONLY products from the supplied catalog.
 2. Never invent product IDs or product information.
-3. Recommend a maximum of 5 relevant products.
+3. Recommend a maximum of 5 products.
 4. Consider category, tags, description, price and rating.
 5. Give a short, helpful reason for each recommendation.
-6. If no product matches, return an empty recommendations array.
-7. Return valid JSON in this exact format:
+6. If nothing matches, return an empty recommendations array.
+7. Return valid JSON in this format:
 {
   "recommendations": [
     {
@@ -129,9 +131,11 @@ ${JSON.stringify(productCatalog)}
       }[];
     };
 
-    // Validate every AI-selected ID against the actual database results.
     const productMap = new Map(
-      products.map((product) => [product._id.toString(), product])
+      products.map((product) => [
+        product._id.toString(),
+        product,
+      ])
     );
 
     const recommendations = (
@@ -141,6 +145,7 @@ ${JSON.stringify(productCatalog)}
     )
       .filter(
         (item) =>
+          item &&
           typeof item.productId === "string" &&
           typeof item.reason === "string" &&
           productMap.has(item.productId)

@@ -25,7 +25,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./config/auth.js";
 import wishlistRoutes from "./modules/users/wishlist.routes.js";
 import notificationRoutes from "./modules/users/notification.routes.js";
-
+import sellerVerificationRoutes from "./modules/sellerVerification/sellerVerification.routes.js";
 
 
 
@@ -151,7 +151,7 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/notifications", notificationRoutes);
-
+app.use("/api/seller-verification", sellerVerificationRoutes);
 
 
 
