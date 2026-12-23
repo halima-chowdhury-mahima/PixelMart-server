@@ -7,6 +7,14 @@ const mongoURI = process.env.MONGODB_URI;
 const authSecret = process.env.BETTER_AUTH_SECRET;
 const authURL = process.env.BETTER_AUTH_URL;
 
+// Google OAuth credentials
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+if (!googleClientId || !googleClientSecret) {
+  throw new Error("Google OAuth credentials are missing.");
+}
+
 if (!mongoURI) {
   throw new Error("MONGODB_URI is missing.");
 }
@@ -45,6 +53,13 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+
+  socialProviders: {
+  google: {
+    clientId: googleClientId,
+    clientSecret: googleClientSecret,
+  },
+},
 
   user: {
     additionalFields: {
