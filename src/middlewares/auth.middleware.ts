@@ -35,7 +35,10 @@ const getAuthConfig = async () => {
     );
   }
 
-  return { authUrl, JWKS: jwks as ReturnType<typeof createRemoteJWKSet> };
+  return {
+    authUrl,
+    JWKS: jwks as ReturnType<typeof createRemoteJWKSet>,
+  };
 };
 
 export const authenticate = async (
@@ -68,8 +71,15 @@ export const authenticate = async (
 
     const role = payload.role;
 
+    const userId =
+      typeof payload.sub === "string"
+        ? payload.sub
+        : typeof payload.id === "string"
+          ? payload.id
+          : undefined;
+
     if (
-      !payload.sub ||
+      !userId ||
       (role !== "Buyer" && role !== "Seller" && role !== "Admin")
     ) {
       res.status(401).json({
@@ -80,9 +90,15 @@ export const authenticate = async (
     }
 
     req.user = {
-      id: payload.sub,
-      email: typeof payload.email === "string" ? payload.email : undefined,
-      name: typeof payload.name === "string" ? payload.name : undefined,
+      id: userId,
+      email:
+        typeof payload.email === "string"
+          ? payload.email
+          : undefined,
+      name:
+        typeof payload.name === "string"
+          ? payload.name
+          : undefined,
       role,
     };
 
