@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { createSupportMessage } from "./support.controller";
+import { createSupportMessage } from "./support.controller.js";
 
 const router = Router();
 

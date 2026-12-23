@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Payment from "./payment.model";
+import Payment from "./payment.model.js";
 
 const validStatuses = ["pending", "paid", "failed", "cancelled"];
 

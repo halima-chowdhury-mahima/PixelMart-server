@@ -2,10 +2,10 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 
-import Product from "./product.model";
-import Order from "../orders/order.model";
-import Payment from "../payments/payment.model";
-import { createPrivateDownload } from "./product.storage";
+import Product from "./product.model.js";
+import Order from "../orders/order.model.js";
+import Payment from "../payments/payment.model.js";
+import { createPrivateDownload } from "./product.storage.js";
 
 export const downloadPurchasedProduct = async (
   req: Request,

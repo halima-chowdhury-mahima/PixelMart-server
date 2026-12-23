@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import {
   createPrivateUpload,
   verifyPrivateUpload,
-} from "./product.storage";
+} from "./product.storage.js";
 
 export const createDigitalUploadUrl = async (
   req: Request,

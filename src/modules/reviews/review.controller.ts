@@ -1,9 +1,9 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Review from "./review.model";
-import Order from "../orders/order.model";
-import Product from "../products/product.model";
+import Review from "./review.model.js";
+import Order from "../orders/order.model.js";
+import Product from "../products/product.model.js";
 
 async function updateProductRating(productId: string) {
   const result = await Review.aggregate([

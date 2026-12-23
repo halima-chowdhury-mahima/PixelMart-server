@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import SupportMessage, {
   type SupportStatus,
-} from "../support/support.model";
+} from "../support/support.model.js";
 
 const validStatuses: SupportStatus[] = [
   "new",

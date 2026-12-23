@@ -1,7 +1,7 @@
 
 import { Request, Response } from "express";
 import OpenAI from "openai";
-import Product from "../products/product.model";
+import Product from "../products/product.model.js";
 
 export const getAIRecommendations = async (
   req: Request,

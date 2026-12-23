@@ -1,7 +1,7 @@
 
 import { Router } from "express";
-import { authenticate } from "../../middlewares/auth.middleware";
-import { authorize } from "../../middlewares/role.middleware";
+import { authenticate } from "../../middlewares/auth.middleware.js";
+import { authorize } from "../../middlewares/role.middleware.js";
 
 import {
   getProducts,
@@ -12,16 +12,16 @@ import {
   deleteMyProduct,
   moderateProduct,
   uploadProductThumbnailImage,
-} from "./product.controller";
+} from "./product.controller.js";
 
-import { uploadProductThumbnail } from "./product.upload";
+import { uploadProductThumbnail } from "./product.upload.js";
 
 import {
   createDigitalUploadUrl,
   confirmDigitalUpload,
-} from "./product.storage.controller";
+} from "./product.storage.controller.js";
 
-import { downloadPurchasedProduct } from "./product.download.controller";
+import { downloadPurchasedProduct } from "./product.download.controller.js";
 
 const router = Router();
 

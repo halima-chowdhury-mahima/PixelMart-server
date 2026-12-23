@@ -7,10 +7,10 @@ import {
   getAdminContactMessageById,
   updateContactMessageStatus,
   updateContactMessageNote,
-} from "./contact.controller";
+} from "./contact.controller.js";
 
-import { authenticate } from "../../middlewares/auth.middleware";
-import { authorize } from "../../middlewares/role.middleware";
+import { authenticate } from "../../middlewares/auth.middleware.js";
+import { authorize } from "../../middlewares/role.middleware.js";
 
 const router = Router();
 

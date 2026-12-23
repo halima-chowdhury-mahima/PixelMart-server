@@ -1,11 +1,11 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Product from "./product.model";
+import Product from "./product.model.js";
 import {
   verifyPrivateUpload,
   deletePrivateFile,
-} from "./product.storage";
+} from "./product.storage.js";
 
 // Never expose private storage keys or legacy public file URLs.
 const safeProduct = (product: any) => {

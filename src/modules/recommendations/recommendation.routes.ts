@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAIRecommendations } from "./recommendation.controller";
+import { getAIRecommendations } from "./recommendation.controller.js";
 
 const router = Router();
 

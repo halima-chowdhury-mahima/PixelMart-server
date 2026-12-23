@@ -1,8 +1,8 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Review from "./review.model";
-import Product from "../products/product.model";
+import Review from "./review.model.js";
+import Product from "../products/product.model.js";
 
 export const getAdminReviews = async (req: Request, res: Response) => {
   try {

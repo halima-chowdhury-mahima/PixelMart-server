@@ -1,6 +1,6 @@
 
 import type { Request, Response } from "express";
-import SupportMessage from "./support.model";
+import SupportMessage from "./support.model.js";
 
 const allowedSubjects = [
   "General Inquiry",

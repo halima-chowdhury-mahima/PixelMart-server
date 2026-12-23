@@ -1,7 +1,7 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import SellerApplication from "./sellerApplication.model";
+import SellerApplication from "./sellerApplication.model.js";
 
 // Buyer submits a seller application
 export const createApplication = async (

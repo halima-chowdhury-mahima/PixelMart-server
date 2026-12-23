@@ -3,24 +3,24 @@ import express from "express";
 import cors from "cors";
 
 
-import { authenticate } from "./middlewares/auth.middleware";
-import { authorize } from "./middlewares/role.middleware";
+import { authenticate } from "./middlewares/auth.middleware.js";
+import { authorize } from "./middlewares/role.middleware.js";
 
-import productRoutes from "./modules/products/product.routes";
-import sellerApplicationRoutes from "./modules/sellerApplications/sellerApplication.routes";
-import orderRoutes from "./modules/orders/order.routes";
-import paymentRoutes from "./modules/payments/payment.routes";
-import { stripeWebhook } from "./modules/payments/payment.controller";
-import profileRoutes from "./modules/profile/profile.routes";
-import recommendationRoutes from "./modules/recommendations/recommendation.routes";
-import contactRoutes from "./modules/contact/contact.routes";
-import adminRoutes from "./modules/admin/admin.routes";
-import supportRoutes from "./modules/support/support.routes";
-import userRoutes from "./modules/users/user.routes";
-import adminOrderRoutes from "./modules/orders/adminOrder.routes";
-import adminPaymentRoutes from "./modules/payments/adminPayment.routes";
-import reviewRoutes from "./modules/reviews/review.routes";
-import adminReviewRoutes from "./modules/reviews/adminReview.routes";
+import productRoutes from "./modules/products/product.routes.js";
+import sellerApplicationRoutes from "./modules/sellerApplications/sellerApplication.routes.js";
+import orderRoutes from "./modules/orders/order.routes.js";
+import paymentRoutes from "./modules/payments/payment.routes.js";
+import { stripeWebhook } from "./modules/payments/payment.controller.js";
+import profileRoutes from "./modules/profile/profile.routes.js";
+import recommendationRoutes from "./modules/recommendations/recommendation.routes.js";
+import contactRoutes from "./modules/contact/contact.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
+import supportRoutes from "./modules/support/support.routes.js";
+import userRoutes from "./modules/users/user.routes.js";
+import adminOrderRoutes from "./modules/orders/adminOrder.routes.js";
+import adminPaymentRoutes from "./modules/payments/adminPayment.routes.js";
+import reviewRoutes from "./modules/reviews/review.routes.js";
+import adminReviewRoutes from "./modules/reviews/adminReview.routes.js";
 
 const app = express();
 

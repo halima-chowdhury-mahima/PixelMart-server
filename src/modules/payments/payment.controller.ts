@@ -1,9 +1,9 @@
 
 import type { Request, Response } from "express";
 import Stripe from "stripe";
-import Payment from "./payment.model";
-import Order from "../orders/order.model";
-import Product from "../products/product.model";
+import Payment from "./payment.model.js";
+import Order from "../orders/order.model.js";
+import Product from "../products/product.model.js";
 
 const getStripe = (): Stripe => {
   const secretKey = process.env.STRIPE_SECRET_KEY;

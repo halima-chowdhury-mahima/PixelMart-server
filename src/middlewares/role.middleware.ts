@@ -1,6 +1,6 @@
 
 import type { Request, Response, NextFunction } from "express";
-import type { UserRole } from "./auth.middleware";
+import type { UserRole } from "./auth.middleware.js";
 
 export const authorize = (...allowedRoles: UserRole[]) => {
   return (

@@ -1,7 +1,7 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Order from "./order.model";
+import Order from "./order.model.js";
 
 export const getAllAdminOrders = async (
   req: Request,

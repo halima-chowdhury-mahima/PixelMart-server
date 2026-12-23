@@ -1,11 +1,11 @@
 
 import { Router } from "express";
-import { authenticate } from "../../middlewares/auth.middleware";
-import { authorize } from "../../middlewares/role.middleware";
+import { authenticate } from "../../middlewares/auth.middleware.js";
+import { authorize } from "../../middlewares/role.middleware.js";
 import {
   getAdminReviews,
   deleteAdminReview,
-} from "./adminReview.controller";
+} from "./adminReview.controller.js";
 
 const router = Router();
 

@@ -7,7 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
-import { r2, R2_BUCKET } from "../../config/r2";
+import { r2, R2_BUCKET } from "../../config/r2.js";
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 

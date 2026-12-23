@@ -1,7 +1,7 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import ContactMessage, { type ContactStatus } from "./contact.model";
+import ContactMessage, { type ContactStatus } from "./contact.model.js";
 
 const allowedStatuses: ContactStatus[] = [
   "New",

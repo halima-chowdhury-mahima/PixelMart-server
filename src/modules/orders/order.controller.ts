@@ -1,8 +1,8 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import Order from "./order.model";
-import Product from "../products/product.model";
+import Order from "./order.model.js";
+import Product from "../products/product.model.js";
 
 // Create a new order
 export const createOrder = async (
