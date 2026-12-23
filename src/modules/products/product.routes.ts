@@ -12,6 +12,7 @@ import {
   deleteMyProduct,
   moderateProduct,
   uploadProductThumbnailImage,
+  getAdminProducts,
 } from "./product.controller.js";
 
 import { uploadProductThumbnail } from "./product.upload.js";
@@ -68,7 +69,15 @@ router.post(
   uploadProductThumbnailImage
 );
 
-// Admin moderation
+// Admin product management
+router.get(
+  "/admin",
+  authenticate,
+  authorize("Admin"),
+  getAdminProducts
+);
+
+// Admin approve/reject product
 router.patch(
   "/admin/:id/moderate",
   authenticate,
