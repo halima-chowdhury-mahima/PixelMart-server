@@ -2,6 +2,9 @@
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 import Product from "./product.model.js";
+
+import Order from "../orders/order.model.js";
+import Notification from "../users/notification.model.js";
 import {
   verifyPrivateUpload,
   deletePrivateFile,
@@ -675,6 +678,7 @@ export const deleteMyProduct = async (
 };
 
 // Admin product moderation
+
 export const moderateProduct = async (
   req: Request,
   res: Response
@@ -683,7 +687,10 @@ export const moderateProduct = async (
     const id = req.params.id;
     const { status } = req.body;
 
-    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    if (
+      typeof id !== "string" ||
+      !mongoose.isValidObjectId(id)
+    ) {
       res.status(400).json({
         success: false,
         message: "Invalid product ID.",
@@ -699,6 +706,20 @@ export const moderateProduct = async (
       return;
     }
 
+    const previousProduct = await Product.findById(id).select(
+      "status"
+    );
+
+    if (!previousProduct) {
+      res.status(404).json({
+        success: false,
+        message: "Product not found.",
+      });
+      return;
+    }
+
+    const previousStatus = previousProduct.status;
+
     const product = await Product.findByIdAndUpdate(
       id,
       { $set: { status } },
@@ -711,6 +732,36 @@ export const moderateProduct = async (
         message: "Product not found.",
       });
       return;
+    }
+
+    // Notify previous paid buyers after re-approval.
+    // First-time approval has no previous buyers to notify.
+    if (status === "approved" && previousStatus !== "approved") {
+      const paidOrders = await Order.find({
+        paymentStatus: "paid",
+        "items.productId": id,
+      }).select("buyerId");
+
+      const buyerIds = [
+        ...new Set(
+          paidOrders
+            .map((order) => order.buyerId)
+            .filter((buyerId) => Boolean(buyerId))
+        ),
+      ];
+
+      if (buyerIds.length > 0) {
+        await Notification.insertMany(
+          buyerIds.map((buyerId) => ({
+            userId: buyerId,
+            title: "Purchased product updated",
+            message: `${product.title} has been updated and approved. You can view the latest version in your purchases.`,
+            type: "product_update",
+            link: `/products/${id}`,
+            isRead: false,
+          }))
+        );
+      }
     }
 
     res.status(200).json({
@@ -727,6 +778,7 @@ export const moderateProduct = async (
     });
   }
 };
+
 
 // Upload product thumbnail to ImgBB
 export const uploadProductThumbnailImage = async (

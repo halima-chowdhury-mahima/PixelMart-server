@@ -23,7 +23,8 @@ import reviewRoutes from "./modules/reviews/review.routes.js";
 import adminReviewRoutes from "./modules/reviews/adminReview.routes.js";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./config/auth.js";
-
+import wishlistRoutes from "./modules/users/wishlist.routes.js";
+import notificationRoutes from "./modules/users/notification.routes.js";
 
 
 
@@ -148,5 +149,10 @@ app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/notifications", notificationRoutes);
+
+
+
 
 export default app;
