@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
-import app from "../src/app";
+import app from "../src/app.js";
 
 let connectionPromise: Promise<typeof mongoose> | null = null;
 
