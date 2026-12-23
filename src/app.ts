@@ -21,6 +21,12 @@ import adminOrderRoutes from "./modules/orders/adminOrder.routes.js";
 import adminPaymentRoutes from "./modules/payments/adminPayment.routes.js";
 import reviewRoutes from "./modules/reviews/review.routes.js";
 import adminReviewRoutes from "./modules/reviews/adminReview.routes.js";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./config/auth.js";
+
+
+
+
 
 const app = express();
 
@@ -66,6 +72,11 @@ app.use(
     credentials: true,
   })
 );
+
+
+
+// Better Auth routes
+app.all("/api/auth/*splat", toNodeHandler(auth));
 
 // Stripe webhook must receive the raw request body.
 app.post(
