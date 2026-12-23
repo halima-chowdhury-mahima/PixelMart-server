@@ -1,7 +1,16 @@
 
 import { Request, Response } from "express";
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import Product from "../products/product.model.js";
+
+interface AIRecommendation {
+  productId: string;
+  reason: string;
+}
+
+interface AIResponse {
+  recommendations?: AIRecommendation[];
+}
 
 export const getAIRecommendations = async (
   req: Request,
@@ -12,6 +21,7 @@ export const getAIRecommendations = async (
       preferences?: string;
     };
 
+    // Validate buyer preferences
     if (
       typeof preferences !== "string" ||
       !preferences.trim() ||
@@ -25,7 +35,8 @@ export const getAIRecommendations = async (
       return;
     }
 
-    const apiKey = process.env.AI_API_KEY;
+    // Gemini API configuration
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       res.status(503).json({
@@ -35,7 +46,7 @@ export const getAIRecommendations = async (
       return;
     }
 
-    // Fetch only approved products using the correct schema fields.
+    // Fetch only approved products
     const products = await Product.find({
       status: "approved",
     })
@@ -55,12 +66,12 @@ export const getAIRecommendations = async (
       return;
     }
 
-    const openai = new OpenAI({ apiKey });
-
+    // Prepare product catalog for Gemini
     const productCatalog = products.map((product) => ({
       id: product._id.toString(),
       title: product.title,
-      description: product.shortDescription || product.description,
+      description:
+        product.shortDescription || product.description,
       category: product.category,
       price: product.price,
       rating: product.averageRating,
@@ -69,27 +80,26 @@ export const getAIRecommendations = async (
       totalSales: product.totalSales,
     }));
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      response_format: {
-        type: "json_object",
-      },
-      messages: [
-        {
-          role: "system",
-          content: `
+    const ai = new GoogleGenAI({
+      apiKey,
+    });
+
+    const prompt = `
 You are PixelMart's AI product recommendation assistant.
 
-Recommend digital products based on buyer preferences.
+Your task is to recommend digital products based on buyer preferences.
 
-Rules:
+STRICT RULES:
 1. Recommend ONLY products from the supplied catalog.
 2. Never invent product IDs or product information.
 3. Recommend a maximum of 5 products.
 4. Consider category, tags, description, price and rating.
-5. Give a short, helpful reason for each recommendation.
-6. If nothing matches, return an empty recommendations array.
-7. Return valid JSON in this format:
+5. Give a short and helpful reason for every recommendation.
+6. Do not recommend unrelated products.
+7. If nothing matches, return an empty recommendations array.
+8. Return ONLY valid JSON.
+
+Required JSON format:
 {
   "recommendations": [
     {
@@ -98,23 +108,26 @@ Rules:
     }
   ]
 }
-          `,
-        },
-        {
-          role: "user",
-          content: `
-Buyer preferences:
+
+BUYER PREFERENCES:
 ${preferences.trim()}
 
-Available product catalog:
+AVAILABLE APPROVED PRODUCT CATALOG:
 ${JSON.stringify(productCatalog)}
-          `,
-        },
-      ],
-      temperature: 0.3,
+`;
+
+    // Generate recommendations using Gemini
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: prompt,
+      config: {
+        temperature: 0.3,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1500,
+      },
     });
 
-    const content = response.choices[0]?.message?.content;
+    const content = response.text;
 
     if (!content) {
       res.status(502).json({
@@ -124,36 +137,79 @@ ${JSON.stringify(productCatalog)}
       return;
     }
 
-    const aiResult = JSON.parse(content) as {
-      recommendations?: {
-        productId: string;
-        reason: string;
-      }[];
-    };
+    // Safely parse AI response
+    let aiResult: AIResponse;
 
-    const productMap = new Map(
-      products.map((product) => [
-        product._id.toString(),
-        product,
-      ])
-    );
+    try {
+      aiResult = JSON.parse(content) as AIResponse;
+    } catch {
+      console.error("Gemini returned invalid JSON:", content);
 
-    const recommendations = (
-      Array.isArray(aiResult.recommendations)
-        ? aiResult.recommendations
-        : []
-    )
+      res.status(502).json({
+        success: false,
+        message: "AI returned an invalid recommendation response.",
+      });
+      return;
+    }
+
+    if (!Array.isArray(aiResult.recommendations)) {
+      res.status(200).json({
+        success: true,
+        message: "No matching recommendations found.",
+        data: [],
+      });
+      return;
+    }
+
+    // Validate recommendation IDs against original catalog
+    const validRecommendations = aiResult.recommendations
       .filter(
         (item) =>
           item &&
           typeof item.productId === "string" &&
           typeof item.reason === "string" &&
-          productMap.has(item.productId)
+          productCatalog.some(
+            (product) => product.id === item.productId
+          )
       )
-      .slice(0, 5)
+      .slice(0, 5);
+
+    if (validRecommendations.length === 0) {
+      res.status(200).json({
+        success: true,
+        message: "No matching recommendations found.",
+        data: [],
+      });
+      return;
+    }
+
+    // Recheck approval status before returning products
+    const approvedProducts = await Product.find({
+      _id: {
+        $in: validRecommendations.map(
+          (item) => item.productId
+        ),
+      },
+      status: "approved",
+    })
+      .select(
+        "_id title slug category price thumbnail averageRating reviewCount"
+      )
+      .lean();
+
+    const productMap = new Map(
+      approvedProducts.map((product) => [
+        product._id.toString(),
+        product,
+      ])
+    );
+
+    // Preserve Gemini's recommendation order
+    const recommendations = validRecommendations
+      .filter((item) => productMap.has(item.productId))
       .map((item) => ({
         product: productMap.get(item.productId),
-        reason: item.reason,
+        reason: item.reason.slice(0, 300),
       }));
 
     res.status(200).json({
@@ -162,7 +218,21 @@ ${JSON.stringify(productCatalog)}
       data: recommendations,
     });
   } catch (error) {
-    console.error("AI Recommendation Error:", error);
+    console.error("Gemini Recommendation Error:", error);
+
+    const apiError = error as {
+      status?: number;
+      message?: string;
+    };
+
+    if (apiError.status === 429) {
+      res.status(503).json({
+        success: false,
+        message:
+          "AI service is temporarily unavailable. Please try again later.",
+      });
+      return;
+    }
 
     res.status(500).json({
       success: false,
