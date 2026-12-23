@@ -62,20 +62,19 @@ export const getSupportMessages = async (
     }
 
     const [messages, total, newCount, inProgressCount, resolvedCount] =
-      await Promise.all([
-        SupportMessage.find(filter)
-          .sort({ createdAt: -1 })
-          .skip((page - 1) * limit)
-          .limit(limit)
-          .select("-__v")
-          .lean(),
+  await Promise.all([
+    SupportMessage.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select("-__v")
+      .lean(),
 
-        SupportMessage.countDocuments(filter),
-        SupportMessage.countDocuments({ status: "new" }),
-        SupportMessage.countDocuments({ status: "in_progress" }),
-        SupportMessage.countDocuments({ status: "resolved" }),
-      ]);
-
+    SupportMessage.countDocuments(),
+    SupportMessage.countDocuments({ status: "new" }),
+    SupportMessage.countDocuments({ status: "in_progress" }),
+    SupportMessage.countDocuments({ status: "resolved" }),
+  ]);
     res.status(200).json({
       success: true,
       data: messages,
