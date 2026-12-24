@@ -144,6 +144,7 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/recommendations", recommendationRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/admin/users", userRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);

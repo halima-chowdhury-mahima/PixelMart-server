@@ -1,3 +1,4 @@
+
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 
@@ -29,10 +30,14 @@ export const getAllUsers = async (
     const skip = (page - 1) * limit;
 
     const search =
-      typeof req.query.search === "string" ? req.query.search.trim() : "";
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
 
     const role =
-      typeof req.query.role === "string" ? req.query.role : "all";
+      typeof req.query.role === "string"
+        ? req.query.role
+        : "all";
 
     const filter: Record<string, unknown> = {};
 
@@ -55,7 +60,23 @@ export const getAllUsers = async (
       ];
     }
 
-    const [users, total] = await Promise.all([
+    // Global statistics (independent of search and pagination)
+    const buyerFilter = {
+      $or: [
+        { role: "Buyer" },
+        { role: { $exists: false } },
+        { role: null },
+      ],
+    };
+
+    const [
+      users,
+      total,
+      totalUsers,
+      buyers,
+      sellers,
+      admins,
+    ] = await Promise.all([
       collection
         .find(filter)
         .project({
@@ -74,6 +95,10 @@ export const getAllUsers = async (
         .toArray(),
 
       collection.countDocuments(filter),
+      collection.countDocuments({}),
+      collection.countDocuments(buyerFilter),
+      collection.countDocuments({ role: "Seller" }),
+      collection.countDocuments({ role: "Admin" }),
     ]);
 
     const formattedUsers = users.map((user) => ({
@@ -89,11 +114,19 @@ export const getAllUsers = async (
     res.status(200).json({
       success: true,
       data: formattedUsers,
+
       pagination: {
         page,
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+      },
+
+      stats: {
+        totalUsers,
+        buyers,
+        sellers,
+        admins,
       },
     });
   } catch (error) {
@@ -113,7 +146,7 @@ export const updateUserRole = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const { role } = req.body as { role?: string };
+    const { role } = req.body as { role?: ManagedRole };
 
     if (!id || typeof id !== "string") {
       res.status(400).json({
@@ -142,7 +175,7 @@ export const updateUserRole = async (
     const collection = getUserCollection();
 
     const userFilter: Record<string, unknown> = {
-      $or: [{ id }],
+      $or: [{ id }, { _id: id }],
     };
 
     if (mongoose.Types.ObjectId.isValid(id)) {
@@ -151,8 +184,6 @@ export const updateUserRole = async (
         { _id: new mongoose.Types.ObjectId(id) },
         { _id: id },
       ];
-    } else {
-      userFilter.$or = [{ id }, { _id: id }];
     }
 
     const existingUser = await collection.findOne(userFilter);
