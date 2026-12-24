@@ -7,6 +7,7 @@ export interface IProduct extends Document {
   shortDescription: string;
   description: string;
   category: string;
+  sellerName?: string;
   price: number;
   compareAtPrice?: number;
   thumbnail: string;
@@ -38,6 +39,15 @@ const productSchema = new Schema<IProduct>(
     description: { type: String, required: true },
 
     category: { type: String, required: true, index: true },
+
+    // Optional for compatibility with existing products.
+    // New products must provide this field through the controller.
+    sellerName: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+      default: "",
+    },
 
     price: { type: Number, required: true, min: 0 },
 

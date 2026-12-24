@@ -1,5 +1,7 @@
+
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
+import type { Collection, Filter } from "mongodb";
 import SellerVerification from "./sellerVerification.model.js";
 
 const DOCUMENT_TYPES = [
@@ -9,10 +11,32 @@ const DOCUMENT_TYPES = [
   "other",
 ] as const;
 
-// Helper: update Better Auth user collection
+type VerificationStatus = "pending" | "approved" | "rejected";
+
+type BetterAuthUser = {
+  _id: mongoose.Types.ObjectId | string;
+  [key: string]: unknown;
+};
+// Build a filter that supports both ObjectId and string user IDs.
+const getUserFilter = (
+  userId: string
+): Filter<BetterAuthUser> => {
+  if (mongoose.Types.ObjectId.isValid(userId)) {
+    return {
+      $or: [
+        { _id: new mongoose.Types.ObjectId(userId) },
+        { _id: userId },
+      ],
+    };
+  }
+
+  return { _id: userId };
+};
+
+// Update Better Auth user collection
 const updateUserVerification = async (
   userId: string,
-  status: "approved" | "rejected"
+  status: VerificationStatus
 ): Promise<boolean> => {
   const db = mongoose.connection.db;
 
@@ -20,17 +44,12 @@ const updateUserVerification = async (
     throw new Error("Database connection is unavailable.");
   }
 
-  const userFilter = mongoose.Types.ObjectId.isValid(userId)
-    ? {
-        $or: [
-          { _id: new mongoose.Types.ObjectId(userId) },
-          { _id: userId },
-        ],
-      }
-    : { _id: userId };
+  const userCollection = db.collection(
+    "user"
+  ) as unknown as Collection<BetterAuthUser>;
 
-  const result = await db.collection("user").updateOne(
-    userFilter,
+  const result = await userCollection.updateOne(
+    getUserFilter(userId),
     {
       $set: {
         isVerified: status === "approved",
@@ -130,33 +149,29 @@ export const createVerificationRequest = async (
       storeName: storeName.trim(),
       documentType,
       documentUrl: parsedUrl.toString(),
-      additionalInfo: additionalInfo?.trim(),
+      additionalInfo:
+        typeof additionalInfo === "string"
+          ? additionalInfo.trim()
+          : undefined,
       status: "pending",
     });
 
-    const db = mongoose.connection.db;
+    const userUpdated = await updateUserVerification(
+      userId,
+      "pending"
+    );
 
-    if (!db) {
+    if (!userUpdated) {
       await SellerVerification.deleteOne({
         _id: verification._id,
       });
 
-      res.status(500).json({
+      res.status(404).json({
         success: false,
-        message: "Database connection is unavailable.",
+        message: "The seller's user account was not found.",
       });
       return;
     }
-
-    await db.collection("user").updateOne(
-      { _id: userId },
-      {
-        $set: {
-          verificationStatus: "pending",
-          isVerified: false,
-        },
-      }
-    );
 
     res.status(201).json({
       success: true,

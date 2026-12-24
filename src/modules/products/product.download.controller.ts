@@ -1,10 +1,11 @@
-
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
 
 import Product from "./product.model.js";
 import Order from "../orders/order.model.js";
 import Payment from "../payments/payment.model.js";
+import DownloadHistory from "../downloads/download-history.model.js";
+
 import { createPrivateDownload } from "./product.storage.js";
 
 export const downloadPurchasedProduct = async (
@@ -19,7 +20,9 @@ export const downloadPurchasedProduct = async (
       typeof productId !== "string" ||
       !mongoose.Types.ObjectId.isValid(productId)
     ) {
-      res.status(400).json({ message: "Invalid product ID." });
+      res.status(400).json({
+        message: "Invalid product ID.",
+      });
       return;
     }
 
@@ -30,7 +33,9 @@ export const downloadPurchasedProduct = async (
     }).select("+storageKey");
 
     if (!product || !product.storageKey) {
-      res.status(404).json({ message: "Product file not found." });
+      res.status(404).json({
+        message: "Product file not found.",
+      });
       return;
     }
 
@@ -63,15 +68,38 @@ export const downloadPurchasedProduct = async (
       return;
     }
 
-    const downloadUrl = await createPrivateDownload(product.storageKey);
+    // Generate private download link.
+    const downloadUrl = await createPrivateDownload(
+      product.storageKey
+    );
+
+    // Save access history without breaking a valid download
+    // if history tracking temporarily fails.
+    try {
+      await DownloadHistory.create({
+        buyerId,
+        productId,
+        accessedAt: new Date(),
+      });
+    } catch (historyError) {
+      console.error(
+        "Download history tracking error:",
+        historyError
+      );
+    }
 
     res.status(200).json({
+      success: true,
       message: "Download link generated successfully.",
       downloadUrl,
       expiresIn: 60,
     });
   } catch (error) {
-    console.error("Download purchased product error:", error);
+    console.error(
+      "Download purchased product error:",
+      error
+    );
+
     res.status(500).json({
       message: "Could not generate download link.",
     });

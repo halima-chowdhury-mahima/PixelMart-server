@@ -29,7 +29,6 @@ const validImageUrl = (value: unknown): value is string => {
   }
 };
 
-
 // Get approved products
 export const getProducts = async (
   req: Request,
@@ -248,6 +247,7 @@ export const createProduct = async (
   try {
     const {
       title,
+      sellerName,
       shortDescription,
       description,
       category,
@@ -262,6 +262,9 @@ export const createProduct = async (
     if (
       typeof title !== "string" ||
       !title.trim() ||
+      typeof sellerName !== "string" ||
+      !sellerName.trim() ||
+      sellerName.trim().length > 60 ||
       typeof shortDescription !== "string" ||
       !shortDescription.trim() ||
       typeof description !== "string" ||
@@ -275,7 +278,7 @@ export const createProduct = async (
       res.status(400).json({
         success: false,
         message:
-          "Please provide title, short description, description, category, price, thumbnail and uploaded digital file.",
+          "Please provide title, seller/store name, short description, description, category, price, thumbnail and uploaded digital file. Seller/store name must be 1-60 characters.",
       });
       return;
     }
@@ -346,6 +349,7 @@ export const createProduct = async (
     const product = await Product.create({
       title: title.trim(),
       slug,
+      sellerName: sellerName.trim(),
       shortDescription: shortDescription.trim(),
       description: description.trim(),
       category: category.trim(),
@@ -445,6 +449,7 @@ export const updateMyProduct = async (
 
     const {
       title,
+      sellerName,
       shortDescription,
       description,
       category,
@@ -465,6 +470,23 @@ export const updateMyProduct = async (
         return;
       }
       product.title = title.trim();
+    }
+
+    // Update seller/store name
+    if (sellerName !== undefined) {
+      if (
+        typeof sellerName !== "string" ||
+        !sellerName.trim() ||
+        sellerName.trim().length > 60
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Seller/store name must be between 1 and 60 characters.",
+        });
+        return;
+      }
+
+      product.sellerName = sellerName.trim();
     }
 
     if (shortDescription !== undefined) {
@@ -697,7 +719,6 @@ export const deleteMyProduct = async (
 };
 
 // Admin product moderation
-
 export const moderateProduct = async (
   req: Request,
   res: Response
@@ -798,7 +819,6 @@ export const moderateProduct = async (
   }
 };
 
-
 // Upload product thumbnail to ImgBB
 export const uploadProductThumbnailImage = async (
   req: Request,
@@ -876,6 +896,7 @@ export const uploadProductThumbnailImage = async (
     });
   }
 };
+
 // Get products for admin moderation
 export const getAdminProducts = async (
   req: Request,
@@ -908,6 +929,7 @@ export const getAdminProducts = async (
         { title: { $regex: search, $options: "i" } },
         { category: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
+        { sellerName: { $regex: search, $options: "i" } },
       ];
     }
 
