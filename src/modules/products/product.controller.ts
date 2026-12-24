@@ -29,6 +29,7 @@ const validImageUrl = (value: unknown): value is string => {
   }
 };
 
+
 // Get approved products
 export const getProducts = async (
   req: Request,
@@ -51,12 +52,22 @@ export const getProducts = async (
         ? req.query.search.trim()
         : "";
 
+    const fileType =
+      typeof req.query.fileType === "string"
+        ? req.query.fileType.trim()
+        : "";
+
     if (category && category !== "All") {
       filter.category = category;
     }
 
     if (search) {
       filter.$text = { $search: search };
+    }
+
+    // Filter by digital product file type
+    if (fileType && fileType !== "all") {
+      filter.fileType = fileType;
     }
 
     const minPrice =
@@ -136,7 +147,7 @@ export const getProducts = async (
     const sortKey = String(req.query.sort || "newest");
     const sort = sortOptions[sortKey] || sortOptions.newest;
 
-    const [products, total, categories] = await Promise.all([
+    const [products, total, categories, fileTypes] = await Promise.all([
       Product.find(filter)
         .select("-fileUrl -storageKey")
         .sort(sort)
@@ -147,6 +158,8 @@ export const getProducts = async (
       Product.countDocuments(filter),
 
       Product.distinct("category", { status: "approved" }),
+
+      Product.distinct("fileType", { status: "approved" }),
     ]);
 
     const totalPages = Math.ceil(total / limit);
@@ -154,9 +167,15 @@ export const getProducts = async (
     res.status(200).json({
       success: true,
       data: products,
+
       categories: categories
         .filter((item): item is string => typeof item === "string")
         .sort((a, b) => a.localeCompare(b)),
+
+      fileTypes: fileTypes
+        .filter((item): item is string => typeof item === "string")
+        .sort((a, b) => a.localeCompare(b)),
+
       pagination: {
         page,
         limit,
