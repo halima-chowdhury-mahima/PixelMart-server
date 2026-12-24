@@ -1,6 +1,7 @@
 
 import type { Request, Response } from "express";
 import mongoose from "mongoose";
+
 import Review from "./review.model.js";
 import Product from "../products/product.model.js";
 
@@ -8,16 +9,25 @@ export const getAdminReviews = async (req: Request, res: Response) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
-    const rating = req.query.rating;
+
     const search =
-      typeof req.query.search === "string" ? req.query.search.trim() : "";
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
+
+    const rating = req.query.rating;
 
     const filter: Record<string, unknown> = {};
 
+    // Rating filter
     if (rating && rating !== "all") {
       const numericRating = Number(rating);
 
-      if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+      if (
+        !Number.isInteger(numericRating) ||
+        numericRating < 1 ||
+        numericRating > 5
+      ) {
         return res.status(400).json({
           success: false,
           message: "Invalid rating filter.",
@@ -27,9 +37,18 @@ export const getAdminReviews = async (req: Request, res: Response) => {
       filter.rating = numericRating;
     }
 
+    // Search filter
     if (search) {
+      // Escape special regex characters
+      const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      const searchRegex = new RegExp(escapedSearch, "i");
+
       const matchingProducts = await Product.find({
-        title: { $regex: search, $options: "i" },
+        title: searchRegex,
       })
         .select("_id")
         .lean();
@@ -39,20 +58,24 @@ export const getAdminReviews = async (req: Request, res: Response) => {
       );
 
       const searchConditions: Record<string, unknown>[] = [
-        { comment: { $regex: search, $options: "i" } },
-        { buyerId: { $regex: search, $options: "i" } },
+        { comment: searchRegex },
+        { buyerId: searchRegex },
         { productId: { $in: productIds } },
       ];
 
       if (mongoose.isValidObjectId(search)) {
-        searchConditions.push({ _id: search });
+        searchConditions.push({
+          _id: new mongoose.Types.ObjectId(search),
+        });
       }
 
       filter.$or = searchConditions;
     }
 
+    // Fetch reviews and total count
     const [total, reviews] = await Promise.all([
       Review.countDocuments(filter),
+
       Review.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
@@ -60,12 +83,15 @@ export const getAdminReviews = async (req: Request, res: Response) => {
         .lean(),
     ]);
 
-    const productIds = [...new Set(reviews.map((review) => review.productId))];
+    // Fetch related products
+    const productIds = [
+      ...new Set(reviews.map((review) => String(review.productId))),
+    ];
 
     const products = await Product.find({
       _id: { $in: productIds },
     })
-      .select("title thumbnail")
+      .select("_id title thumbnail")
       .lean();
 
     const productMap = new Map(
@@ -73,31 +99,39 @@ export const getAdminReviews = async (req: Request, res: Response) => {
         String(product._id),
         {
           title: product.title,
-          thumbnail: product.thumbnail,
+          thumbnail: product.thumbnail || "",
         },
       ])
     );
 
-    const data = reviews.map((review) => ({
+    // Attach product information to reviews
+    const formattedReviews = reviews.map((review) => ({
       ...review,
-      product: productMap.get(review.productId) || {
-        title: "Deleted product",
-        thumbnail: "",
-      },
+      product:
+        productMap.get(String(review.productId)) || {
+          title: "Deleted product",
+          thumbnail: "",
+        },
     }));
 
-    const [totalReviews, verifiedReviews, ratingStats] = await Promise.all([
-      Review.countDocuments(),
-      Review.countDocuments({ isVerifiedPurchase: true }),
-      Review.aggregate([
-        {
-          $group: {
-            _id: "$rating",
-            count: { $sum: 1 },
+    // Global review statistics
+    const [totalReviews, verifiedReviews, ratingStats] =
+      await Promise.all([
+        Review.countDocuments(),
+
+        Review.countDocuments({
+          isVerifiedPurchase: true,
+        }),
+
+        Review.aggregate([
+          {
+            $group: {
+              _id: "$rating",
+              count: { $sum: 1 },
+            },
           },
-        },
-      ]),
-    ]);
+        ]),
+      ]);
 
     const ratingCounts = [1, 2, 3, 4, 5].map((value) => ({
       rating: value,
@@ -105,25 +139,38 @@ export const getAdminReviews = async (req: Request, res: Response) => {
         ratingStats.find((item) => item._id === value)?.count || 0,
     }));
 
+    const averageRating =
+      totalReviews > 0
+        ? Number(
+            (
+              ratingCounts.reduce(
+                (sum, item) => sum + item.rating * item.count,
+                0
+              ) / totalReviews
+            ).toFixed(2)
+          )
+        : 0;
+
     return res.status(200).json({
       success: true,
-      data,
+
+      // Frontend-compatible property
+      reviews: formattedReviews,
+
+      // Frontend-compatible property
+      ratingStats: ratingCounts.map((item) => ({
+        _id: item.rating,
+        count: item.count,
+      })),
+
+      // Additional global statistics
       stats: {
         total: totalReviews,
         verified: verifiedReviews,
-        averageRating:
-          totalReviews > 0
-            ? Number(
-                (
-                  ratingCounts.reduce(
-                    (sum, item) => sum + item.rating * item.count,
-                    0
-                  ) / totalReviews
-                ).toFixed(2)
-              )
-            : 0,
+        averageRating,
         ratingCounts,
       },
+
       pagination: {
         page,
         limit,
@@ -141,7 +188,10 @@ export const getAdminReviews = async (req: Request, res: Response) => {
   }
 };
 
-export const deleteAdminReview = async (req: Request, res: Response) => {
+export const deleteAdminReview = async (
+  req: Request,
+  res: Response
+) => {
   try {
     const { id } = req.params;
 
@@ -161,29 +211,42 @@ export const deleteAdminReview = async (req: Request, res: Response) => {
       });
     }
 
-    const productId = review.productId;
+    const productId = String(review.productId);
 
+    // Delete review
     await review.deleteOne();
 
+    // Recalculate product rating
     const ratingResult = await Review.aggregate([
-      { $match: { productId } },
+      {
+        $match: {
+          productId,
+        },
+      },
       {
         $group: {
           _id: "$productId",
-          averageRating: { $avg: "$rating" },
-          reviewCount: { $sum: 1 },
+          averageRating: {
+            $avg: "$rating",
+          },
+          reviewCount: {
+            $sum: 1,
+          },
         },
       },
     ]);
 
+    const averageRating = ratingResult[0]?.averageRating || 0;
+    const reviewCount = ratingResult[0]?.reviewCount || 0;
+
     await Product.updateOne(
-      { _id: productId },
+      {
+        _id: productId,
+      },
       {
         $set: {
-          averageRating: Number(
-            (ratingResult[0]?.averageRating || 0).toFixed(2)
-          ),
-          reviewCount: ratingResult[0]?.reviewCount || 0,
+          averageRating: Number(averageRating.toFixed(2)),
+          reviewCount,
         },
       }
     );
